@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -12,14 +12,14 @@ export class BillsComponent implements OnInit {
   bills: any;
   customerId!: number;
 
-  constructor(private http: HttpClient, private router: Router, private route: ActivatedRoute) {
+  constructor(private http: HttpClient, private cdr: ChangeDetectorRef, private router: Router, private route: ActivatedRoute) {
     this.customerId = route.snapshot.params['customerId'];
   }
 
   ngOnInit(): void {
     this.http.get('http://localhost:8888/bills/search/byCustomerId?customerId=' + this.customerId)
       .subscribe({
-        next: (data) => { this.bills = data; },
+        next: (data) => { this.bills = data; this.cdr.markForCheck(); },
         error: (err) => { console.error(err); }
       });
   }

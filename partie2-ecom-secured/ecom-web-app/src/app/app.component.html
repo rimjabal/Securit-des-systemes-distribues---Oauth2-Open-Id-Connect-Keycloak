@@ -8,6 +8,11 @@
         <a class="nav-link" routerLink="/customers">Customers</a>
       </li>
     </ul>
+    <div class="d-flex align-items-center gap-2">
+      <span><i class="bi bi-person-circle"></i> {{auth.username}}</span>
+      <span class="badge bg-secondary" *ngFor="let role of auth.roles">{{role}}</span>
+      <button class="btn btn-outline-danger btn-sm" (click)="auth.logout()">Logout</button>
+    </div>
   </div>
 </nav>
 <router-outlet></router-outlet>

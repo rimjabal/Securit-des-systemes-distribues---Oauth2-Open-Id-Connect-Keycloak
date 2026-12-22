@@ -82,7 +82,7 @@ Request flow:
 | RxJS / HttpClient | direct calls to the gateway from components |
 | Vitest | frontend unit tests |
 
-No message broker, Spring Security, circuit breaker, Docker or CI configuration is present.
+The gateway is an OAuth2 resource server and the Angular client signs in with Keycloak (`keycloak-js`). No message broker, circuit breaker or CI configuration is present.
 
 ---
 
@@ -116,7 +116,7 @@ Useful URLs once running:
 
 ## Screenshots
 
-Screenshots were captured from the running application and stored in [`docs/screenshots`](docs/screenshots).
+Screenshots were captured from the running application and stored in [`docs/screenshots`](docs/screenshots). They predate the Keycloak integration; see the [root README](../README.md) for the secured version.
 
 ### Products — Angular SPA
 
@@ -353,7 +353,7 @@ ecom-ms-app/
 
 ## Security and limitations
 
-- No Spring Security, JWT, OAuth2 or API keys: every endpoint, H2 console and actuator endpoint is unauthenticated.
+- Only the gateway validates JWTs (issued by Keycloak): the services' own ports, H2 consoles and actuator endpoints remain unauthenticated.
 - All actuator endpoints are exposed on the config server and on the data services through the shared remote configuration.
 - No TLS, rate limiting, input validation or business rules of a real e-commerce system — this is a learning/demo project.
 - The config server depends on a public GitHub repository; anyone able to modify that repository can change runtime properties of the services.
@@ -365,7 +365,7 @@ ecom-ms-app/
 ## Known issues
 
 - **Base path mismatch:** the remote configuration sets `spring.data.rest.base-path=/api`, but gateway routes, Feign clients and Angular URLs use `/customers`, `/products` and `/bills`. Start the three business services with `--spring.data.rest.base-path=/` (or remove the remote property / add a `PrefixPath=/api` gateway filter) for the UI to work.
-- **Angular 21 change detection:** the components store HTTP results in plain fields (`customers`, `products`, ...). With Angular 21's zoneless defaults and no zone.js polyfill, the first response is not always rendered until another Angular event marks the view dirty. The screenshots were captured after forcing change detection with `ng.applyChanges(...)` in the browser; the source code was not modified.
+- **Angular 21 change detection:** Angular 21 is zoneless by default, so the components call `ChangeDetectorRef.markForCheck()` after each HTTP response.
 - **H2 URL inconsistency:** `billing-service/src/main/resources/application.properties` uses `jdbc:h2:mem:bill-db`, while `config-repo/billing-service*.properties` uses `jdbc:h2:mem:bills-db`. The config value wins at runtime.
 - Gateway routes use hard-coded `localhost` URIs instead of `lb://SERVICE-NAME`; the extra discovery locator bean does not automatically replace them.
 - `discovery-service` does not set `spring.application.name`, so it appears as `UNKNOWN` in some Eureka views.
@@ -378,9 +378,9 @@ ecom-ms-app/
 ## Possible improvements
 
 - Align the Spring Data REST base path with the gateway/frontend URLs (remove `/api` or add `PrefixPath=/api` filters).
-- Migrate the Angular components to signals or add zone.js / `ChangeDetectorRef.detectChanges()` so responses render reliably.
+- Migrate the Angular components to signals.
 - Replace static gateway URIs with `lb://` load-balanced routes and remove the duplicate dynamic locator bean if not needed.
-- Add Spring Security with JWT and role-based access control; restrict actuator and H2 console exposure.
+- Add role-based access rules on the gateway; secure the services themselves and restrict actuator and H2 console exposure.
 - Use `lb://` Feign clients with a circuit breaker and fallback for the billing aggregation.
 - Add Docker Compose and CI (GitHub Actions) to build and smoke-test the whole stack.
 - Externalize Angular gateway URLs into `environment.ts` files.
